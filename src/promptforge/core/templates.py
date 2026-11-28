@@ -293,7 +293,7 @@ TEMPLATE_FILE_MAX_BYTES = 256 * 1024
 TEMPLATE_MAX_FILES = 10
 _EXTERNAL_FIELDS = {"mode", "system", "user"}
 
-_ext_cache = {"sig": None, "pairs": None}
+_ext_cache = (None, {})
 
 
 def _load_external_dir(dirpath):
@@ -334,6 +334,8 @@ def _load_external_dir(dirpath):
                     raise ValueError("%s 须为非空文本" % k)
                 if len(v) > TEMPLATE_FILE_MAX_BYTES:
                     raise ValueError("%s 正文超长" % k)
+            if "{input}" not in user:
+                raise ValueError("user 须包含 {input} 占位")
             pairs[mode] = (system, user)
             loaded += 1
         except (OSError, ValueError, tomllib.TOMLDecodeError) as e:
@@ -356,14 +358,19 @@ def _dir_signature(dirpath):
 def get_pair(mode, ext_dir=None):
     """返回该模式的 (system, user) 模板：优先外置覆盖，否则内置默认。
 
-    外置目录签名与缓存不一致时重载（热更新）；目录不可读/全部解析失败
+    外置目录或签名变化时重载（热更新）；目录不可读/全部解析失败
     一律降级内置模板，绝不阻断增强主流程。mode 非 user 时按 system 处理。"""
+    global _ext_cache
     if ext_dir:
-        sig = _dir_signature(ext_dir)
-        if sig != _ext_cache["sig"]:
-            _ext_cache["sig"] = sig
-            _ext_cache["pairs"] = _load_external_dir(ext_dir) if sig else {}
-        pair = (_ext_cache["pairs"] or {}).get(mode)
+        directory = os.path.abspath(ext_dir)
+        signature = _dir_signature(directory)
+        cache_key = (directory, signature)
+        cached_key, pairs = _ext_cache
+        if cache_key != cached_key:
+            pairs = _load_external_dir(directory) if signature else {}
+            # 一次替换缓存记录，当前请求始终使用本次取得的模板对。
+            _ext_cache = (cache_key, pairs)
+        pair = pairs.get(mode)
         if pair:
             return pair
     if mode == "system":
