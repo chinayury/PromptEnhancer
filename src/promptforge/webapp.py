@@ -4,7 +4,7 @@
 # Copyright (C) 2026 智维ITMSKY
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-提示词工坊 · PromptForge Web 版启动入口（v0.1.10 · 多用户）。
+提示词工坊 · PromptForge Web 版启动入口（v0.1.11 · 多用户）。
 
 以 Flask + Waitress 提供浏览器界面，复用与桌面版完全相同的核心层：
   promptforge.core   —— 增强引擎（/chat/completions 调用、重试、质量判定）
@@ -26,7 +26,7 @@
     登录接口另有每 IP 失败限流（20 次/10 分钟）。
   - Token 用量统计（usage.py，全局库 api_usage 表）、历史全文检索
     （FTS5/LIKE 双模式）、五槽构造模板变量（jinja2 严格受限渲染）。
-  - 增强响应本地缓存（promptforge.data.llm_cache，可按 model+messages+采样
+  - 增强响应本地缓存（promptforge.data.llm_cache，可按服务地址+model+messages+采样
     参数命中复用，环境变量 PROMPTFORGE_CACHE=0 可整体关闭）。
   - 错误响应统一携带 code / hint 字段（源自 engine.EnhanceError），便于前端
     按稳定错误码精确提示；code/hint 缺失时自动省略，不影响旧前端。

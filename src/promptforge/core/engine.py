@@ -325,6 +325,15 @@ def _do_one_request(cfg: dict, text: str, timeout: int) -> dict:
     return _chat_request(cfg, _enhance_messages(cfg, text), timeout)
 
 
+def _response_cache_key(cfg: dict, messages: list) -> str:
+    params = {
+        "base_url": cfg["base_url"].rstrip("/"),
+        "temperature": float(cfg["temperature"]),
+        "max_tokens": int(cfg["max_tokens"]),
+    }
+    return llm_cache.make_key(cfg["model"], messages, params)
+
+
 def raw_completion(cfg: dict, system: str, user: str,
                    timeout: int = DEFAULT_TIMEOUT) -> dict:
     """自由 system/user 双角色调用（不套用增强模板），供评估裁判等场景复用。
@@ -342,9 +351,7 @@ def raw_completion(cfg: dict, system: str, user: str,
     cacheable = _cache_enabled() and (len(system) + len(user)) <= MAX_INPUT_CHARS
     if cacheable:
         try:
-            params = {"temperature": float(safe["temperature"]),
-                      "max_tokens": int(safe["max_tokens"])}
-            cache_key = llm_cache.make_key(safe["model"], messages, params)
+            cache_key = _response_cache_key(safe, messages)
             cached = llm_cache.get(cache_key)
         except Exception as e:
             logger.warning("读取 LLM 缓存失败，本次忽略缓存: %s", e)
@@ -385,7 +392,7 @@ def enhance(cfg: dict, text: str, timeout: int = DEFAULT_TIMEOUT,
     异常：ConfigError / AuthError / RateLimitError / TimeoutErrorEx /
           NetworkError / EmptyResponseError / EnhanceError
 
-    缓存：最外层接入本地响应缓存（llm_cache），按 model+messages+采样参数
+    缓存：最外层接入本地响应缓存（llm_cache），按端点、模型、消息和采样参数
     命中即直接返回；可用 PROMPTFORGE_CACHE=0 关闭（关闭时既不读也不写）；
     单条输入超过 lint.MAX_INPUT_CHARS 不缓存；任何缓存异常都只记 warning
     并忽略，绝不因缓存失败导致增强失败。
@@ -400,9 +407,7 @@ def enhance(cfg: dict, text: str, timeout: int = DEFAULT_TIMEOUT,
     if cacheable:
         try:
             messages = _enhance_messages(safe, text)
-            params = {"temperature": float(safe["temperature"]),
-                      "max_tokens": int(safe["max_tokens"])}
-            cache_key = llm_cache.make_key(safe["model"], messages, params)
+            cache_key = _response_cache_key(safe, messages)
             cached = llm_cache.get(cache_key)
         except Exception as e:
             logger.warning("读取 LLM 缓存失败，本次忽略缓存: %s", e)

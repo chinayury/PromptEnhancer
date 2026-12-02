@@ -7,7 +7,7 @@
 LLM 响应缓存（本地 SQLite，纯标准库）。
 
 借鉴 promptfoo 的「本地落库缓存」与 pezzo 的「显式缓存」思路：把一次
-/chat/completions 的响应按「模型 + 消息 + 采样参数」全量哈希为键存入本地
+/chat/completions 的响应按「端点 + 模型 + 消息 + 采样参数」全量哈希为键存入本地
 库，命中即直接复用，省去重复的上游调用与费用。
 
 设计取舍：
@@ -25,7 +25,7 @@ LLM 响应缓存（本地 SQLite，纯标准库）。
 安全约束：
   - **缓存绝不存储 API Key**：cache_key 只由 model + messages + params 派生，
     绝不含任何凭证；入库的 response_json 亦仅为模型返回的补全内容。调用方
-    传入 make_key 的 params 也只应包含 temperature / max_tokens 等采样参数。
+    传入 make_key 的 params 包含规范化的 base_url、temperature 和 max_tokens。
 """
 
 import hashlib
@@ -193,10 +193,12 @@ def stats():
     """返回 {"entries", "hits", "bytes", "misses", "hit_rate"}。
 
     hits 为 meta 表的全局命中计数（清缓存/淘汰不重置）；hit_rate =
-    hits/(hits+misses)，无任何读取时为 None。bytes 为 response_json 总长度。"""
+    hits/(hits+misses)，无任何读取时为 None。bytes 为所有 response_json 按数据库
+    文本编码计算的总字节数。"""
     with _cursor() as cur:
         row = cur.execute(
-            "SELECT COUNT(*), COALESCE(SUM(LENGTH(response_json)),0) FROM llm_cache").fetchone()
+            "SELECT COUNT(*), COALESCE(SUM(LENGTH(CAST(response_json AS BLOB))),0) "
+            "FROM llm_cache").fetchone()
         meta = dict(cur.execute("SELECT key, value FROM llm_cache_meta").fetchall())
     hits = int(meta.get("hits", "0") or 0)
     misses = int(meta.get("misses", "0") or 0)
