@@ -41,6 +41,24 @@ jobs:
       - name: CLI smoke (forge)
         run: python -m forge --help
 
+      - name: Check inline JavaScript in Web pages
+        if: runner.os == 'Linux' && matrix.python-version == '3.12'
+        run: |
+          python - <<'PY'
+          import re
+          import subprocess
+          from pathlib import Path
+
+          for name in ("index.html", "login.html"):
+              page = Path("src/promptforge/web", name)
+              scripts = re.findall(r"<script>(.*?)</script>", page.read_text(encoding="utf-8"), re.S)
+              if not scripts:
+                  raise SystemExit(f"No inline scripts found in {page}")
+              for script in scripts:
+                  print(f"Checking {page}", flush=True)
+                  subprocess.run(["node", "--check", "-"], input=script.encode(), check=True)
+          PY
+
       - name: Web smoke (Ubuntu / py3.12)
         if: runner.os == 'Linux' && matrix.python-version == '3.12'
         env:

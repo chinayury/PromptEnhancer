@@ -334,6 +334,11 @@ def _response_cache_key(cfg: dict, messages: list) -> str:
     return llm_cache.make_key(cfg["model"], messages, params)
 
 
+def _cached_result(cached: dict) -> dict:
+    """保留原响应及其来源请求 ID，本次复用没有新增 token 消耗。"""
+    return dict(cached, cached=True, prompt_tokens=0, completion_tokens=0)
+
+
 def raw_completion(cfg: dict, system: str, user: str,
                    timeout: int = DEFAULT_TIMEOUT) -> dict:
     """自由 system/user 双角色调用（不套用增强模板），供评估裁判等场景复用。
@@ -357,10 +362,8 @@ def raw_completion(cfg: dict, system: str, user: str,
             logger.warning("读取 LLM 缓存失败，本次忽略缓存: %s", e)
             cached = None
         if cached is not None:
-            result = dict(cached)
-            result["cached"] = True
             logger.info("LLM 缓存命中，跳过上游调用（model=%s）", safe["model"])
-            return result
+            return _cached_result(cached)
 
     result = _chat_request(safe, messages, timeout)
     if cache_key is not None:
@@ -388,7 +391,7 @@ def enhance(cfg: dict, text: str, timeout: int = DEFAULT_TIMEOUT,
       max_retries —— 空结果重试次数。
 
     返回：{"output", "prompt_tokens", "completion_tokens", "request_id", "quality"}
-          （命中缓存时额外带 cached=True，不改变既有键的语义）
+          （命中缓存时额外带 cached=True，本次输入和输出 token 均为 0）
     异常：ConfigError / AuthError / RateLimitError / TimeoutErrorEx /
           NetworkError / EmptyResponseError / EnhanceError
 
@@ -413,10 +416,9 @@ def enhance(cfg: dict, text: str, timeout: int = DEFAULT_TIMEOUT,
             logger.warning("读取 LLM 缓存失败，本次忽略缓存: %s", e)
             cached = None
         if cached is not None:
-            result = dict(cached)
+            result = _cached_result(cached)
             result["quality"] = ("low_quality"
                                  if is_low_quality(text, result.get("output", "")) else "")
-            result["cached"] = True
             logger.info("LLM 缓存命中，跳过上游调用（model=%s）", safe["model"])
             return result
 

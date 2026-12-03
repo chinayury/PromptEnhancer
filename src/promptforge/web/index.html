@@ -863,6 +863,7 @@ async function loadIdentity(){
 function showForcePw(){ $("force-pw-banner").style.display = "flex"; }
 async function loadConfig(){
   const d = await api("/api/config");
+  const c = d.config;
   authEnabled = d.auth_enabled;
   $("foot-ver").textContent = "v" + d.version + " · Web 版 · 独立工作区";
   const provSel = $("cfg-provider");
@@ -900,7 +901,6 @@ async function loadConfig(){
   const fill = (sel, arr) => { sel.innerHTML = ""; arr.forEach(v=>{ const o=document.createElement("option"); o.value=v; o.textContent=v; sel.appendChild(o); }); };
   fill($("cfg-temp"), d.temp_options);
   fill($("cfg-maxtok"), d.maxtoken_options);
-  const c = d.config;
   provSel.value = c.provider || "DeepSeek";
   $("cfg-key").value = c.api_key || "";
   $("cfg-url").value = c.base_url || "";
@@ -1074,6 +1074,7 @@ $("btn-enhance").addEventListener("click", async ()=>{
     _lastEnhRecordId = d.record_id || null;
     $("btn-save-version").style.display = _lastEnhRecordId ? "" : "none";
     let note = "增强完成 · 已记入打磨档案（" + d.duration_ms + "ms）";
+    if(d.cached) note += " · 缓存命中";
     if(d.quality === "low_quality") note += "（质量偏低：疑似复述原文）";
     if(d.length_note) note += "（" + d.length_note + "）";
     setStatus(note);
@@ -1221,11 +1222,13 @@ $("btn-batch").addEventListener("click", async ()=>{
       r.ok ? "【" + r.index + "】原始：" + r.input + "\n增强：" + r.output + "\n"
            : "【" + r.index + "】原始：" + r.input + "\n失败：" + r.error + "\n");
     $("batch-out").value = parts.join("\n");
+    const hits = d.results.filter(r => r.cached).length;
+    const cacheNote = hits ? " · 缓存命中 " + hits + " 条" : "";
     if(d.cancelled){
-      setStatus("批量已取消 · 已完成 成功 " + d.ok + " 失败 " + d.fail + "（其余未执行）");
+      setStatus("批量已取消 · 已完成 成功 " + d.ok + " 失败 " + d.fail + "（其余未执行）" + cacheNote);
       toast("批量已取消（已完成 " + d.ok + " 条）", "");
     }else{
-      setStatus("批量完成 · 成功 " + d.ok + " 失败 " + d.fail);
+      setStatus("批量完成 · 成功 " + d.ok + " 失败 " + d.fail + cacheNote);
       toast("批量完成：成功 " + d.ok + " 失败 " + d.fail, d.fail ? "" : "ok");
     }
   }catch(e){ setStatus("批量失败: " + e.message); }
@@ -1506,7 +1509,8 @@ function renderVerList(){
         });
     });
   });
-  box.querySelectorAll("[data-favver]").forEach(b=>{    b.addEventListener("click", ()=>{
+  box.querySelectorAll("[data-favver]").forEach(b=>{
+    b.addEventListener("click", ()=>{
       const vid = parseInt(b.dataset.favver);
       const v = _verCache.find(x=>x.id === vid);
       const unpin = vid === _verFavVerId;    // 再点已固定版本 = 取消收藏
@@ -1525,6 +1529,7 @@ function renderVerList(){
           }catch(e){ setStatus("收藏失败: " + e.message); toast("收藏失败：" + e.message, "err"); }
         });
     });
+  });
   box.querySelectorAll("[data-iterate]").forEach(b=>{
     b.addEventListener("click", async ()=>{
       const vid = parseInt(b.dataset.iterate);

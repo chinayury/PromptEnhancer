@@ -4,7 +4,7 @@
 # Copyright (C) 2026 智维ITMSKY
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-提示词工坊 · PromptForge Web 版启动入口（v0.1.11 · 多用户）。
+提示词工坊 · PromptForge Web 版启动入口（v0.1.12 · 多用户）。
 
 以 Flask + Waitress 提供浏览器界面，复用与桌面版完全相同的核心层：
   promptforge.core   —— 增强引擎（/chat/completions 调用、重试、质量判定）
@@ -589,7 +589,7 @@ def _record(cfg, text, output, status, dur, source, err="", result=None):
         enh_mode=cfg.get("mode", "user"))
     # 用量统计（全局库 api_usage 表）：仅成功调用产生 token 明细，
     # 失败无 usage 不记；响应缺失 usage 时按 0 记，统计失败不影响增强结果。
-    if status == "success":
+    if status == "success" and not result.get("cached"):
         usage_db.record_usage(session.get("u") or "-", cfg.get("model", ""),
                               _safe_int(result.get("prompt_tokens")) or 0,
                               _safe_int(result.get("completion_tokens")) or 0)
@@ -673,6 +673,7 @@ def api_enhance():
         "completion_tokens": result.get("completion_tokens"),
         "request_id": result.get("request_id"),
         "length_note": note,
+        "cached": bool(result.get("cached")),
         "record_id": rid,       # 版本链锚点：前端可把本次增强结果固化为版本
     })
 
@@ -726,6 +727,7 @@ def api_batch():
             dur = int((time.time() - t0) * 1000)
             rid = _record(cfg, line, result["output"], "success", dur, "batch", result=result)
             results.append({"index": i, "input": line, "ok": True, "record_id": rid,
+                            "cached": bool(result.get("cached")),
                             "output": result["output"], "quality": result.get("quality", "")})
             ok += 1
     finally:
