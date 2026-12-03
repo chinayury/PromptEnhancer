@@ -18,6 +18,9 @@ htmlcov/
 # ---- 运行数据与配置（含凭据，禁止入库）----
 /data/
 /output/
+/config.json
+/history.csv
+/promptforge-*-export.zip
 *.db
 *.sqlite
 *.sqlite3

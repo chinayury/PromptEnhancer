@@ -83,6 +83,30 @@ jobs:
           grep -q "\"version\":\"$VERSION\"" health.json
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8123/login)" = "200"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8123/api/admin/users)" = "401"
+          # The workspace ZIP must preserve the standalone CSV, including its UTF-8 BOM.
+          python - <<'PY'
+          import codecs
+          import io
+          import json
+          import os
+          import urllib.request
+          import zipfile
+
+          base = "http://127.0.0.1:8123"
+          client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor())
+          login = dict(username="admin", password=os.environ["WEB_ADMIN_PASSWORD"],
+                       passphrase=os.environ["WEB_ACCESS_PASSWORD"])
+          request = urllib.request.Request(base + "/api/login", json.dumps(login).encode(),
+                                           {"Content-Type": "application/json", "Origin": base})
+          with client.open(request, timeout=10) as response:
+              assert json.load(response)["ok"]
+          with client.open(base + "/api/history/export?format=csv", timeout=10) as response:
+              direct = response.read()
+          assert direct.startswith(codecs.BOM_UTF8)
+          with client.open(base + "/api/export", timeout=10) as response:
+              with zipfile.ZipFile(io.BytesIO(response.read())) as archive:
+                  assert archive.read("history.csv") == direct
+          PY
           kill "$WEB_PID"
 
       - name: Build wheel + sdist

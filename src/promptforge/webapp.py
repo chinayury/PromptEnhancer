@@ -4,7 +4,7 @@
 # Copyright (C) 2026 智维ITMSKY
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-提示词工坊 · PromptForge Web 版启动入口（v0.1.12 · 多用户）。
+提示词工坊 · PromptForge Web 版启动入口（v0.1.13 · 多用户）。
 
 以 Flask + Waitress 提供浏览器界面，复用与桌面版完全相同的核心层：
   promptforge.core   —— 增强引擎（/chat/completions 调用、重试、质量判定）
@@ -1182,12 +1182,12 @@ def _workspace_zip(username):
     try:
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
             z.writestr("config.json", json.dumps(cfg, ensure_ascii=False, indent=2))
-            z.writestr("history.csv", _records_csv_bytes(recs).decode("utf-8-sig"))
+            z.writestr("history.csv", _records_csv_bytes(recs))
             z.write(snap, "promptforge.db")
             z.writestr("README.txt",
                        "PromptForge 数据导出包\n\n"
                        "config.json     连接配置（provider/base_url/model/风格等）\n"
-                       "history.csv     历史档案（UTF-8 BOM，Excel 可直接打开）\n"
+                       "history.csv     全部历史档案（UTF-8 BOM），用表格软件导入时请将提示词列设为文本\n"
                        "promptforge.db  数据库一致性快照（含配置/历史/清空审计）\n\n"
                        "导出用户：%s\n导出时间：%s\n" % (username, time.strftime("%Y-%m-%d %H:%M:%S")))
     finally:

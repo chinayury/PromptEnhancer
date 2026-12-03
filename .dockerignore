@@ -8,6 +8,15 @@
 .mimosa
 dist
 build
+release
+output
+**/*.egg-info
+**/*.log
+**/*.db
+**/.env.*
+config.json
+history.csv
+promptforge-*-export.zip
 tests
 docs
 data/*
