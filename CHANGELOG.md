@@ -2,6 +2,24 @@
 
 本文件记录 PromptEnhancer（提示词工坊 PromptForge）的显著变更（新增在前）。
 
+## [2026-12-16] v0.1.16 · 快速上手命令与 MCP 文档补全
+
+### Fixed
+
+- **本地裸跑命令无法启动**：项目采用 `src/` 布局，原文档的 `pip install -r requirements-web.txt && python -m promptforge.webapp` 只装依赖不装项目本体，模块无法导入。README、部署教程、功能说明统一改为 `pip install -e ".[web]"`（桌面版为 `pip install -e ".[desktop]"`），并补充不安装为包时的 `PYTHONPATH=src` 用法。
+
+### Docs
+
+- README 补上已有的 MCP stdio 入口（`python -m promptforge mcp`）与工程结构说明，此前该能力只在功能说明第 4.5 节出现。
+- MCP 接入示例中失效的本机解释器绝对路径改为占位符，避免用户照抄后无法启动。
+- 包入口、Web 启动说明与全部交付文档同步到 v0.1.16。
+
+### Verified
+
+- 干净虚拟环境执行 `pip install -e ".[web]"` 后，`promptforge` / `forge` 均可导入，`promptforge`、`promptforge-web`、`forge` 三个命令入口注册成功。
+- 隔离 mock 冒烟 87 项断言全绿，覆盖登录与三重认证、强制首登改密、配置校验与持久化、Lint、增强与缓存命中、用量只记一次、历史与版本链、批量、导出 CSV 编码标记与工作区 ZIP、SQLite 完整性、MCP stdio 协议、文档断言与源码编译。
+- 测试机部署后经 Web API 保存连接配置并真实调用 `/api/enhance`，模型返回正常。
+
 ## [2026-12-07] v0.1.15 · 许可声明回归修复
 
 - 将 README 的 GNU 许可证副本 URL 恢复为任务指定的纯文本形式，保持许可与信息全文逐字一致。

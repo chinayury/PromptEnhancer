@@ -41,21 +41,33 @@ docker compose up -d --build
 
 浏览器打开 `http://服务器IP:6085`（宿主机 6085 → 容器 8000）。详见 [docs/02-环境部署教程.md](docs/02-环境部署教程.md)。
 
-本地裸跑（不依赖 Docker）：
+本地裸跑（不依赖 Docker）。项目采用 `src/` 布局，需先安装为包再启动：
 
 ```bash
-pip install -r requirements-web.txt && python -m promptforge.webapp   # 默认监听所有网卡，端口 8000
-curl http://127.0.0.1:8000/healthz                                    # 返回 {"ok":true,"version":"<version>"}
+pip install -e ".[web]"          # 安装 Web 版依赖并注册入口
+python -m promptforge.webapp     # 默认监听所有网卡，端口 8000
+curl http://127.0.0.1:8000/healthz   # 返回 {"ok":true,"version":"<version>"}
 ```
+
+> 不想安装为包时，可改用 `PYTHONPATH=src python -m promptforge.webapp`。
+> 仅执行 `pip install -r requirements-web.txt` 不会安装本项目，模块将无法导入。
 
 ### 桌面版 / 命令行
 
 ```bash
-pip install -r requirements.txt         # 仅 customtkinter
-python -m promptforge                   # 桌面 GUI
+pip install -e ".[desktop]"      # 安装桌面版依赖（customtkinter）
+python -m promptforge            # 桌面 GUI
 python -m promptforge cli --text "写一个登录页"   # 命令行模式
 python -m forge --file <设计文档.md> --outline     # 构造器 CLI
 ```
+
+### MCP stdio 服务（接入本地 AI 客户端）
+
+```bash
+python -m promptforge mcp        # 换行分隔 JSON-RPC 2.0，仅 stdio、不监听端口
+```
+
+供 Claude Desktop / Cursor 等 MCP 客户端调用同一套引擎：`enhance_prompt`、`lint_prompt`、`forge_outline`、`forge_generate`。配置示例与数据目录说明见 [docs/03-功能使用说明.md](docs/03-功能使用说明.md) 第 4.5 节。
 
 ### 安装为包（可选）
 
@@ -76,6 +88,7 @@ src/
 │   ├── __main__.py           桌面 GUI / CLI 入口（python -m promptforge）
 │   ├── webapp.py             Web 版入口（全部 API 路由、环境变量、启动逻辑）
 │   ├── cli.py                命令行模式
+│   ├── mcp_server.py         MCP stdio 服务（python -m promptforge mcp）
 │   ├── core/                 业务层：engine（增强引擎）/ templates（风格白名单）/ lint（体检规则）
 │   ├── data/                 数据层：database / users / usage / versions / llm_cache
 │   ├── config/               配置层：providers.py + providers.json（厂商单一真源）
