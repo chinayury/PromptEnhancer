@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 # Project: 提示词工坊项目
 # Copyright (C) 2026 智维ITMSKY
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """数据层：SQLite 持久化、原子备份、审计与统计。"""
 
 from .database import (

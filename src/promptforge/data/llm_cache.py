@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 # Project: 提示词工坊项目
 # Copyright (C) 2026 智维ITMSKY
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """
 LLM 响应缓存（本地 SQLite，纯标准库）。
 

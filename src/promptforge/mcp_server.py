@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 # Project: 提示词工坊项目
 # Copyright (C) 2026 智维ITMSKY
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """
 MCP stdio 服务（第十轮规划 10 落地，借鉴 linshenkx/prompt-optimizer 的
 packages/mcp-server）：把增强 / 体检能力以 Model Context Protocol 暴露给

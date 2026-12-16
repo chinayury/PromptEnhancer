@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 # Project: 提示词工坊项目
 # Copyright (C) 2026 智维ITMSKY
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """文档结构解析器（纯标准库，零远程接口调用）。
 
 职责：把技术设计文档解析成「可定位、可切片、可验收」的结构化事实。

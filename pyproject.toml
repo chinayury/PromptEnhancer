@@ -8,14 +8,14 @@ version = "0.1.16"
 description = "提示词工坊 PromptForge —— 本地优先的提示词增强工作台（Web 多用户版 + 桌面单机版）"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "AGPL-3.0-or-later" }
+license = "MIT"
 authors = [{ name = "智维ITMSKY" }]
 keywords = ["prompt", "enhancement", "llm", "prompt-engineering"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Operating System :: OS Independent",
-    "License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)",
+    "License :: OSI Approved :: MIT License",
 ]
 
 dependencies = [

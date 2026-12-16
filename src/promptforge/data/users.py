@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 # Project: 提示词工坊项目
 # Copyright (C) 2026 智维ITMSKY
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """
 Web 多用户账号体系 (借鉴《用户管理需求说明文档》)。
 
